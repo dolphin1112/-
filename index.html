@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1980-2000 台灣歷史戳戳樂 - 點點風版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&family=Fredoka+One&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #ffda00; /* 草間彌生經典黃 */
+            background-image: radial-gradient(#000 20%, transparent 20%);
+            background-size: 60px 60px;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        /* 遊戲容器樣式 */
+        #game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 15px;
+            padding: 20px;
+            background: #000;
+            border-radius: 30px;
+            border: 10px solid #000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        /* 戳戳樂格子樣式 */
+        .poke-box {
+            position: relative;
+            background: #fff; 
+            overflow: hidden;
+            cursor: pointer;
+            aspect-ratio: 1 / 1;
+            border-radius: 20px;
+            border: 4px solid #000;
+        }
+
+        /* 封面點點樣式 */
+        .cover-paper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 不同的點點顏色組合 */
+        .dots-yellow {
+            background-color: #ffda00;
+            background-image: radial-gradient(#000 15%, transparent 15%);
+            background-size: 20px 20px;
+        }
+        .dots-red {
+            background-color: #e62f21;
+            background-image: radial-gradient(#fff 15%, transparent 15%);
+            background-size: 25px 25px;
+        }
+        .dots-white {
+            background-color: #fff;
+            background-image: radial-gradient(#000 15%, transparent 15%);
+            background-size: 15px 15px;
+        }
+        .dots-black {
+            background-color: #000;
+            background-image: radial-gradient(#ffda00 15%, transparent 15%);
+            background-size: 22px 22px;
+        }
+
+        /* 數字樣式 */
+        .box-num {
+            font-size: 4rem;
+            font-weight: 900;
+            font-family: 'Fredoka One', cursive;
+            color: #fff;
+            text-shadow: 4px 4px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000;
+            user-select: none;
+        }
+
+        .dots-white .box-num {
+            color: #e62f21;
+            text-shadow: 3px 3px 0px #fff, 4px 4px 0px #000;
+        }
+
+        /* 戳破後的樣式 */
+        .poke-box.poked .cover-paper {
+            transform: scale(0) rotate(90deg);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 內容顯示 */
+        .content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            background-color: #fff;
+            opacity: 0;
+            transition: opacity 0.5s ease 0.3s;
+        }
+
+        .poke-box.poked .content {
+            opacity: 1;
+        }
+
+        /* Modal 樣式 */
+        .modal-body {
+            background-image: radial-gradient(#ffda00 10%, transparent 10%);
+            background-size: 30px 30px;
+        }
+        
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .animate-bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center py-10">
+
+    <!-- 標題區 -->
+    <header class="text-center mb-10 z-20">
+        <div class="inline-block bg-black p-4 rotate-[-2deg] mb-4 shadow-2xl">
+            <h1 class="text-4xl md:text-5xl font-black text-white tracking-widest uppercase">
+                TAIWAN <span class="text-yellow-400">1980-2000</span>
+            </h1>
+        </div>
+        <div class="flex justify-center items-center gap-6">
+            <div class="bg-red-600 text-white border-4 border-black px-6 py-2 rounded-full font-black shadow-xl">
+                完成度: <span id="score" class="text-2xl ml-2">0 / 16</span>
+            </div>
+            <button onclick="resetGame()" class="bg-white border-4 border-black hover:bg-black hover:text-white px-6 py-2 rounded-full font-black transition-all shadow-xl active:translate-y-1">
+                重新開始
+            </button>
+        </div>
+    </header>
+
+    <!-- 遊戲主體 -->
+    <main class="w-full max-w-2xl px-4 z-20">
+        <div id="game-grid">
+            <!-- 格子將由 JS 生成 -->
+        </div>
+    </main>
+
+    <!-- 問題 Modal -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="bg-white border-[10px] border-black rounded-[40px] shadow-[0_20px_0_0_rgba(0,0,0,1)] w-full max-w-lg overflow-hidden animate-bounce-in">
+                <!-- Modal Header -->
+                <div class="bg-yellow-400 p-6 border-b-[10px] border-black flex justify-between items-center">
+                    <h3 class="text-2xl font-black italic tracking-tighter">歷史挑戰</h3>
+                    <span class="font-black bg-black text-white px-4 py-1 rounded-full">NO. <span id="q-number"></span></span>
+                </div>
+                
+                <!-- Modal Body -->
+                <div class="p-8 modal-body">
+                    <p id="question-text" class="text-2xl font-black text-black mb-8 leading-tight bg-white p-4 border-4 border-black inline-block">
+                        題目載入中...
+                    </p>
+                    
+                    <div id="options-container" class="space-y-4">
+                        <!-- 選項按鈕 -->
+                    </div>
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="hidden p-6 border-t-[10px] border-black bg-white text-center">
+                    <div id="feedback-message" class="text-3xl font-black mb-2 italic"></div>
+                    <p id="feedback-detail" class="text-black font-bold mb-6 text-lg"></p>
+                    <button onclick="closeModal()" id="next-btn" class="bg-red-600 text-white px-8 py-4 font-black rounded-full border-4 border-black hover:bg-black transition-all w-full text-xl shadow-lg">
+                        進入下一格
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 慶祝 Modal -->
+    <div id="celebration-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-red-600">
+            <div class="w-full h-full opacity-30" style="background-image: radial-gradient(#fff 20%, transparent 20%); background-size: 80px 80px;"></div>
+        </div>
+        <div class="text-white p-12 text-center z-10">
+            <h2 class="text-7xl md:text-8xl font-black mb-4 italic tracking-tighter drop-shadow-[10px_10px_0_rgba(0,0,0,1)]">通關成功!</h2>
+            <p class="text-2xl md:text-3xl font-bold mb-8">你已經解鎖了所有歷史關鍵點點。</p>
+            <button onclick="resetGame()" class="bg-white text-red-600 text-3xl px-16 py-6 font-black rounded-full border-8 border-black shadow-[10px_10px_0_0_rgba(0,0,0,1)] hover:scale-110 transition-transform">
+                再次挑戰
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const historyData = [
+            { id: 1, event: "美麗島大審", year: "1980", question: "1980年，哪一個事件的軍法大審喚醒了台灣社會的政治意識？", options: ["二二八事件", "美麗島大審", "霧社事件", "雷震案"], answer: "美麗島大審", desc: "美麗島大審啟蒙了台灣的民主思想。" },
+            { id: 2, event: "竹科成立", year: "1980", question: "1980年成立，帶動台灣轉型為高科技產業的重要園區是？", options: ["加工出口區", "內科", "新竹科學園區", "南軟"], answer: "新竹科學園區", desc: "竹科是台灣經濟與科技的搖籃。" },
+            { id: 3, event: "江南案", year: "1984", question: "1984年，旅美作家遭情報局僱用黑道刺殺，震驚國際的案件是？", options: ["林宅血案", "陳文成案", "江南案", "白曉燕案"], answer: "江南案", desc: "江南案迫使國民黨政府檢討特務統治。" },
+            { id: 4, event: "民進黨成立", year: "1986", question: "1986年9月28日，哪一個政黨在圓山大飯店宣布成立？", options: ["中國新黨", "親民黨", "民主進步黨", "時代力量"], answer: "民主進步黨", desc: "台灣首個真正的反對黨正式誕生。" },
+            { id: 5, event: "解除戒嚴", year: "1987", question: "1987年7月15日，蔣經國總統宣布解除了實施長達38年的什麼？", options: ["動員戡亂", "戒嚴令", "黨禁", "報禁"], answer: "戒嚴令", desc: "解嚴是台灣走向民主化的最關鍵里程碑。" },
+            { id: 6, event: "開放探親", year: "1987", question: "1987年，政府首度開放民眾前往何處探親，打破兩岸隔絕？", options: ["美國", "日本", "中國大陸", "香港"], answer: "中國大陸", desc: "開啟了兩岸長達數十年的民間交流浪潮。" },
+            { id: 7, event: "李登輝繼任", year: "1988", question: "1988年蔣經國逝世，由誰繼任總統，開啟本土化轉型？", options: ["嚴家淦", "孫運璿", "李登輝", "連戰"], answer: "李登輝", desc: "李登輝成為台灣首位本土出身的國家元首。" },
+            { id: 8, event: "鄭南榕自焚", year: "1989", question: "1989年，誰為堅持「百分之百言論自由」在雜誌社自焚？", options: ["陳文成", "鄭南榕", "林義雄", "施明德"], answer: "鄭南榕", desc: "此舉奠定了台灣現代民主中言論自由的核心價值。" },
+            { id: 9, event: "野百合學運", year: "1990", question: "1990年，學生在中正紀念堂靜坐訴求國會改選，被稱為？", options: ["太陽花學運", "野百合學運", "野草莓學運", "紅衫軍"], answer: "野百合學運", desc: "野百合學運推動了台灣憲政體制的大幅進步。" },
+            { id: 10, event: "終止動員戡亂", year: "1991", question: "1991年，李登輝總統宣告終止什麼時期，承認兩岸分治？", options: ["戒嚴時期", "訓政時期", "動員戡亂時期", "日治時期"], answer: "動員戡亂時期", desc: "這意味著台灣結束與中共的軍事敵對對抗狀態。" },
+            { id: 11, event: "台韓斷交", year: "1992", question: "1992年，台灣與亞洲最後一個正式邦交國斷交，該國是？", options: ["日本", "菲律賓", "南韓", "越南"], answer: "南韓", desc: "台韓斷交在當時引發了強烈的國內社會反彈。" },
+            { id: 12, event: "辜汪會談", year: "1993", question: "1993年，兩岸首次高層「辜汪會談」在何地舉行？", options: ["香港", "新加坡", "台北", "北京"], answer: "新加坡", desc: "辜汪會晤象徵兩岸建立正式溝通管道。" },
+            { id: 13, event: "全民健保", year: "1995", question: "1995年開辦，為全體國民提供公平醫療照顧的制度是？", options: ["國民年金", "公教保險", "全民健保", "勞保"], answer: "全民健保", desc: "健保是台灣最引以為傲的社會福利制度之一。" },
+            { id: 14, event: "台海飛彈危機", year: "1996", question: "1996年首次總統直選期間，因軍演引發的危機被稱為？", options: ["古寧頭戰役", "八二三砲戰", "台海飛彈危機", "南海危機"], answer: "台海飛彈危機", desc: "這是台灣民主化過程中最驚險的外交軍事時刻。" },
+            { id: 15, event: "921大地震", year: "1999", question: "1999年9月21日發生芮氏規模7.3強震，震央在哪裡？", options: ["花蓮", "台南", "南投集集", "嘉義"], answer: "南投集集", desc: "921地震是台灣人共同的沉痛與團結記憶。" },
+            { id: 16, event: "首次政黨輪替", year: "2000", question: "2000年總統大選，誰當選終結了國民黨55年的執政？", options: ["連戰", "陳水扁", "宋楚瑜", "馬英九"], answer: "陳水扁", desc: "和平的政黨輪替標誌著台灣民主體制的成熟。" }
+        ];
+
+        let currentQuestions = [];
+        let score = 0;
+        let currentTargetId = null;
+
+        const gridEl = document.getElementById('game-grid');
+        const modalEl = document.getElementById('quiz-modal');
+        const scoreEl = document.getElementById('score');
+        const feedbackAreaEl = document.getElementById('feedback-area');
+        const celebrationModalEl = document.getElementById('celebration-modal');
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function initGame() {
+            currentQuestions = shuffle([...historyData]);
+            score = 0;
+            scoreEl.innerText = `0 / 16`;
+            celebrationModalEl.classList.add('hidden');
+            renderGrid();
+        }
+
+        function renderGrid() {
+            gridEl.innerHTML = '';
+            const styles = ['dots-yellow', 'dots-red', 'dots-white', 'dots-black'];
+            
+            currentQuestions.forEach((item, index) => {
+                const box = document.createElement('div');
+                box.className = 'poke-box';
+                box.id = `box-${index}`;
+                box.onclick = () => handleBoxClick(index);
+
+                const content = document.createElement('div');
+                content.className = 'content';
+                content.innerHTML = `
+                    <div class="text-sm font-black bg-black text-white px-2 mb-1">${item.year}</div>
+                    <div class="text-xl font-black text-black leading-tight">${item.event}</div>
+                `;
+                
+                const cover = document.createElement('div');
+                const randomStyle = styles[Math.floor(Math.random() * styles.length)];
+                cover.className = `cover-paper ${randomStyle}`;
+                cover.innerHTML = `<span class="box-num">${index + 1}</span>`;
+
+                box.appendChild(content);
+                box.appendChild(cover);
+                gridEl.appendChild(box);
+            });
+        }
+
+        function handleBoxClick(index) {
+            const box = document.getElementById(`box-${index}`);
+            if (box.classList.contains('poked')) return;
+            currentTargetId = index;
+            showModal(currentQuestions[index]);
+        }
+
+        function showModal(data) {
+            modalEl.classList.remove('hidden');
+            document.getElementById('q-number').innerText = currentTargetId + 1;
+            document.getElementById('question-text').innerText = data.question;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            feedbackAreaEl.classList.add('hidden');
+            optionsContainer.classList.remove('hidden');
+
+            shuffle([...data.options]).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 border-[5px] border-black rounded-2xl font-black text-xl hover:bg-black hover:text-white transition-all bg-white shadow-[5px_5px_0_0_rgba(0,0,0,1)] active:shadow-none active:translate-x-1 active:translate-y-1";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    const isCorrect = opt === data.answer;
+                    optionsContainer.classList.add('hidden');
+                    feedbackAreaEl.classList.remove('hidden');
+                    
+                    if (isCorrect) {
+                        document.getElementById('feedback-message').innerHTML = `<span class="text-green-600 tracking-tighter">成功解鎖!</span>`;
+                        document.getElementById('feedback-detail').innerText = data.desc;
+                        document.getElementById(`box-${currentTargetId}`).classList.add('poked');
+                        score++;
+                        scoreEl.innerText = `${score} / 16`;
+                        document.getElementById('next-btn').onclick = () => {
+                            closeModal();
+                            if (score === 16) celebrationModalEl.classList.remove('hidden');
+                        };
+                    } else {
+                        document.getElementById('feedback-message').innerHTML = `<span class="text-red-600 tracking-tighter">再試一次!</span>`;
+                        document.getElementById('feedback-detail').innerText = "這不是正確答案，再仔細看看這些點點！";
+                        document.getElementById('next-btn').onclick = closeModal;
+                    }
+                };
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function closeModal() { modalEl.classList.add('hidden'); }
+        function resetGame() { if(confirm("確定要重置所有點點嗎？")) initGame(); }
+
+        initGame();
+    </script>
+</body>
+</html>
